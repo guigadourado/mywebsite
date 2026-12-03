@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<base href="/">
+<link rel="canonical" href="https://guidourado.com/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FCFCFB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F0F0F" media="(prefers-color-scheme: dark)">
@@ -1106,13 +1108,13 @@ Object.entries(M).forEach(([k,d]) => PV['m:'+k] = { label:d.label, host:d.url ? 
 P.forEach(p => PV['p:'+p.slug] = { label:p.title, host:p.url ? new URL(p.url).hostname.replace('www.','') : (p.year||''), media:p.preview || p.cover || {placeholder:p.title+' cover'} });
 
 function card(p, i){
-  return '<a class="card'+enter()+'" href="#'+p.slug+'">'+fig(img(p.cover,'16/10',null, i === 0))+
+  return '<a class="card'+enter()+'" href="'+linkTo(p.slug)+'">'+fig(img(p.cover,'16/10',null, i === 0))+
     '<div class="card-head"><h3>'+esc(p.title)+'</h3><span class="meta">'+(p.locked?'<span class="lock">'+LOCK+'Password</span> · ':'')+esc(p.client)+' · '+esc(p.year)+'</span></div>'+
     '<p>'+esc(p.summary)+'</p>'+
     (p.outcomes && p.outcomes.length ? '<div class="outcomes">'+p.outcomes.map(o=>'<span>'+esc(o)+'</span>').join('')+'</div>' : '')+'</a>';
 }
 function labRow(p){
-  const ext = !!p.url, href = ext ? p.url : '#'+p.slug;
+  const ext = !!p.url, href = ext ? p.url : linkTo(p.slug);
   return '<a class="row" href="'+esc(href)+'"'+(ext?' target="_blank" rel="noopener"':'')+' data-pv="p:'+p.slug+'"><span><span class="t">'+esc(p.title)+(ext?'<span class="arrow">'+AX+'</span>':'')+'</span><br><span class="d">'+esc(p.summary)+'</span></span><span class="y">'+esc(p.year)+'</span></a>';
 }
 function expRow(e){
@@ -1153,7 +1155,7 @@ function renderCase(p){
     (cover ? '<section class="sec hero-sec" style="padding-block:0">'+fig(img(cover,'16/10'))+'</section>' : '')+
     (p.locked ? chapters(p.teaser).replace(/<\/div><\/section>$/, '<div id="gateSlot"></div></div></section>')+'<div id="lockedOut"></div>' : chapters(p.blocks))+
     (p.links&&p.links.length?'<section class="sec links-sec"><div class="links">'+p.links.map(l=>'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.label)+' '+AX+'</a>').join('')+'</div></section>':'')+
-    (nxt && nxt !== p ? band('Next')+'<section class="sec"><a class="next-link" href="#'+nxt.slug+'">'+esc(nxt.title)+'<span>'+AR+'</span></a></section>' : '')+
+    (nxt && nxt !== p ? band('Next')+'<section class="sec"><a class="next-link" href="'+linkTo(nxt.slug)+'">'+esc(nxt.title)+'<span>'+AR+'</span></a></section>' : '')+
     contact();
   if (p.locked) gate(p);
   bind();
@@ -1326,11 +1328,30 @@ let barReset = () => {};
 }
 paintBtn();
 
+/* addresses: on the live site every case has a real address (guidourado.com/stugo/) that can be copied and shared, and each has its own
+   page on the server with its own title and preview image. Elsewhere (previews, local files) the same routes run on # links instead */
+const PATHS = /(^|\.)guidourado\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const linkTo = s => PATHS ? '/' + (s ? s + '/' : '') : '#' + s;
+const slugNow = () => { const h = location.hash.slice(1); if (h && P.some(x => x.slug === h)) return h; return PATHS ? location.pathname.replace(/^\/+|\/+$/g, '') : h; };
+function go(s){ if (PATHS) { history.pushState(null, '', linkTo(s)); route(); } else location.hash = s; }
+if (PATHS) {
+  history.scrollRestoration = 'manual';
+  /* old # links still work and turn into the real address */
+  const h = location.hash.slice(1); if (h && P.some(x => x.slug === h)) history.replaceState(null, '', linkTo(h));
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const u = new URL(a.href, location.href); if (u.origin !== location.origin || u.hash) return;
+    const s = u.pathname.replace(/^\/+|\/+$/g, ''); if (s && !P.some(x => x.slug === s && !x.url)) return;
+    e.preventDefault(); if (s !== slugNow()) go(s);
+  });
+}
 /* routing with shared element transitions; home keeps its scroll position */
 /* returning home lands exactly where the visitor left (or on the section they asked for), inside the same view transition, so the case title morphs back into its card instead of the page jumping to the top and scrolling */
 let homeY = 0, current = '', fromHome = false, goTo = '';
 function view(){
-  const p = P.find(x => x.slug === location.hash.slice(1) && !x.url);
+  const p = P.find(x => x.slug === slugNow() && !x.url);
+  if (PATHS && p && location.hash) history.replaceState(null, '', linkTo(p.slug));
+  document.title = p ? p.title + ' · ' + S.name : S.name + ' · ' + S.role;
   if (p) { if (current === 'home') { homeY = scrollY; fromHome = true; } else fromHome = false; renderCase(p); scrollTo(0, 0); }
   else {
     const back = current && current !== 'home'; renderHome();
@@ -1347,13 +1368,13 @@ function crumbs(p){
   if (!p) { el.innerHTML = '<span aria-current="page">'+esc(S.name)+'</span>'; return; }
   const sec = p.kind === 'lab' ? ['lab','Lab'] : ['work','Work'];
   const name = p.client && !p.title.startsWith(p.client) ? p.client+' '+p.title : p.title;
-  el.innerHTML = '<a class="root" href="#" aria-label="Back to '+sec[1]+'"><span>'+sec[1]+'</span>'+SEP+'</a><span aria-current="page">'+esc(name)+'</span>';
+  el.innerHTML = '<a class="root" href="'+linkTo('')+'" aria-label="Back to '+sec[1]+'"><span>'+sec[1]+'</span>'+SEP+'</a><span aria-current="page">'+esc(name)+'</span>';
   el.querySelector('a').onclick = e => { e.preventDefault(); home(fromHome ? '' : sec[0]); };
 }
 function route(){ pvHide(); const t = vt(view, true); if (t && t.finished) t.finished.catch(() => {}); countView(); }
 
 /* analytics: GoatCounter, only on the live domain; hash routes count as their own pages */
-function countView(){ try { if (window.goatcounter && goatcounter.count) goatcounter.count({path: '/' + location.hash.slice(1)}); } catch (e) {} }
+function countView(){ try { if (window.goatcounter && goatcounter.count) goatcounter.count({path: '/' + slugNow()}); } catch (e) {} }
 if (S.analytics && /(^|\.)guidourado\.com$/.test(location.hostname)) {
   window.goatcounter = {no_onload: true};
   const s = document.createElement('script'); s.async = true; s.src = 'https://gc.zgo.at/count.js';
@@ -1363,7 +1384,7 @@ if (S.analytics && /(^|\.)guidourado\.com$/.test(location.hostname)) {
 /* leave a case: step back in history when the visitor came from home, so the back button stays clean */
 function home(section){
   goTo = section || '';
-  if (fromHome && !section && history.length > 1) history.back(); else location.hash = '';
+  if (fromHome && !section && history.length > 1) history.back(); else go('');
 }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
   if (current !== 'home') return home(b.dataset.go);
@@ -1455,7 +1476,7 @@ document.addEventListener('click', e => {
   if (w && w !== WXT) wxShow(w); else wxHide();
 });
 addEventListener('scroll', () => { if (WXT) wxHide(); }, {passive:true});
-addEventListener('hashchange', wxHide);
+addEventListener('hashchange', wxHide); addEventListener('popstate', wxHide);
 
 function renderFoot(){
   const t = () => new Intl.DateTimeFormat('en-CA', {hour:'numeric', minute:'2-digit', timeZone:'America/Edmonton'}).format(new Date());
@@ -1467,7 +1488,7 @@ document.getElementById('draftBadge').hidden = !S.draft;
 root.classList.add('boot');
 renderFoot(); nowPlaying(); view();
 setTimeout(() => root.classList.remove('boot'), 1400);
-window.addEventListener('hashchange', route);
+window.addEventListener(PATHS ? 'popstate' : 'hashchange', route);
 </script>
 </body>
 </html>
