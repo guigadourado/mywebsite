@@ -1328,11 +1328,13 @@ let barReset = () => {};
 }
 paintBtn();
 
-/* addresses: on the live site every case has a real address (guidourado.com/stugo/) that can be copied and shared, and each has its own
+/* addresses: on the live site every case has a real address (guidourado.com/work/stugo/) that can be copied and shared, and each has its own
    page on the server with its own title and preview image. Elsewhere (previews, local files) the same routes run on # links instead */
 const PATHS = /(^|\.)guidourado\.com$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
-const linkTo = s => PATHS ? '/' + (s ? s + '/' : '') : '#' + s;
-const slugNow = () => { const h = location.hash.slice(1); if (h && P.some(x => x.slug === h)) return h; return PATHS ? location.pathname.replace(/^\/+|\/+$/g, '') : h; };
+const sec = s => ((P.find(x => x.slug === s) || {}).kind === 'lab' ? 'lab' : 'work');
+const linkTo = s => PATHS ? (s ? '/' + sec(s) + '/' + s + '/' : '/') : '#' + s;
+const slugOf = path => { const m = path.match(/^\/(?:work|lab)\/([^/]+)\/?$/); return m ? m[1] : ''; };
+const slugNow = () => { const h = location.hash.slice(1); if (h && P.some(x => x.slug === h)) return h; return PATHS ? slugOf(location.pathname) : h; };
 function go(s){ if (PATHS) { history.pushState(null, '', linkTo(s)); route(); } else location.hash = s; }
 if (PATHS) {
   history.scrollRestoration = 'manual';
@@ -1341,7 +1343,7 @@ if (PATHS) {
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const u = new URL(a.href, location.href); if (u.origin !== location.origin || u.hash) return;
-    const s = u.pathname.replace(/^\/+|\/+$/g, ''); if (s && !P.some(x => x.slug === s && !x.url)) return;
+    const s = slugOf(u.pathname); if (u.pathname !== '/' && !s) return; if (s && !P.some(x => x.slug === s && !x.url)) return;
     e.preventDefault(); if (s !== slugNow()) go(s);
   });
 }
