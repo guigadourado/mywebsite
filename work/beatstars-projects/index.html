@@ -28,7 +28,7 @@
 /* Layout: a framed reading column, like an artboard. Hairlines cross the full frame; target marks appear only where a line meets the frame edge. Images sit edge to edge on a 16px mat.
    Motion: blur in on first load, shared element transitions between pages, cursor link previews, Figma style selection on work cards. */
 :root{
-  --bg:#F6F6F5; --frame:#FCFCFB; --ink:#151515; --muted:#62625F; --faint:#9B9B97; --line:#E3E3E0; --tick:#D6D6D2; --surface:#EFEFED; --hatch:#E4E4E1; --rule:#E9E9E6;
+  --bg:#F6F6F5; --frame:#FCFCFB; --ink:#151515; --muted:#62625F; --faint:#9B9B97; --line:#E3E3E0; --tick:#D6D6D2; --surface:#EFEFED; --hatch:#E4E4E1; --rule:#E9E9E6; --body:#555552;
   --accent:#0D99FF; --onaccent:#FFFFFF;
   --serif:"Newsreader", Georgia, "Times New Roman", serif;
   --sans:"Geist", "Helvetica Neue", Arial, sans-serif;
@@ -37,8 +37,8 @@
   --ease:cubic-bezier(.2,.7,.2,1);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0A0A0A; --frame:#0F0F0F; --ink:#EDEDEA; --muted:#9A9A96; --faint:#62625F; --line:#222221; --tick:#2C2C2A; --surface:#171716; --hatch:#1F1F1E; --rule:#121211; color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0A0A0A; --frame:#0F0F0F; --ink:#EDEDEA; --muted:#9A9A96; --faint:#62625F; --line:#222221; --tick:#2C2C2A; --surface:#171716; --hatch:#1F1F1E; --rule:#121211; color-scheme:dark}
+  --bg:#0A0A0A; --frame:#0F0F0F; --ink:#EDEDEA; --muted:#9A9A96; --faint:#62625F; --line:#222221; --tick:#2C2C2A; --surface:#171716; --hatch:#1F1F1E; --rule:#121211; --body:#B4B4AF; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0A0A0A; --frame:#0F0F0F; --ink:#EDEDEA; --muted:#9A9A96; --faint:#62625F; --line:#222221; --tick:#2C2C2A; --surface:#171716; --hatch:#1F1F1E; --rule:#121211; --body:#B4B4AF; color-scheme:dark}
 
 *{box-sizing:border-box}
 html{overflow-x:clip}
@@ -108,7 +108,11 @@ body{margin:0}
 .band span.n{font:400 11px/1 var(--mono);color:var(--faint);font-variant-numeric:tabular-nums}
 /* a band label sits in the middle of its space: the same gap from the dashed rule above as to the content below */
 .band + .sec{padding-top:0}
-.sec:has(+ .band){padding-bottom:var(--band)}
+.sec:has(+ .band){padding-bottom:var(--sec-end, var(--band))}
+/* case pages breathe more than home: a chapter ends on a wide gap, then its divider and label sit closer to the text they introduce */
+main:has(.case-head){--sec-end:88px;--head-gap:32px}
+main:has(.case-head) .band{padding-block:40px 36px}
+@media (max-width:640px){main:has(.case-head){--sec-end:64px;--head-gap:24px}main:has(.case-head) .band{padding-block:32px 28px}}
 .sec:has(> .blocks > figure:last-child):has(+ .band){padding-bottom:0}
 .sec:has(+ .links-sec){padding-bottom:0}
 .links-sec{padding-top:32px}
@@ -291,7 +295,7 @@ figcaption{font-size:13px;color:var(--muted)}
 .blocks{display:grid;gap:32px}
 .b-todo h2{font:500 15px/1.4 var(--sans);margin:0 0 8px}
 .b-text h2{font:400 24px/1.2 var(--serif);letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
-.b-text.has-h:not(:first-child){padding-top:16px}
+.b-text.has-h:not(:first-child){padding-top:var(--head-gap, 16px)}
 .b-note{max-width:62ch;font-size:13px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
 .b-note b{font-weight:500;color:var(--ink)}
 .b-note:first-child{border-top:0;padding-top:0}
@@ -307,12 +311,13 @@ figcaption{font-size:13px;color:var(--muted)}
 .spec-facts dt{font:400 11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .spec-facts dd{margin:0;font-size:14px;line-height:1.45}
 @media (max-width:640px){.spec-stats{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:16px}.spec-stats b{font-size:26px}.spec-facts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}}
-.b-text p{margin:0 0 12px;max-width:62ch;font-size:16px;line-height:1.65}
+.b-text p{margin:0 0 12px;max-width:62ch;font-size:16px;line-height:1.65;color:var(--body)}
 @media (min-width:900px){.b-text p{font-size:17px}}
 .b-text p:last-child{margin-bottom:0}
 .b-list{display:grid;border-top:1px solid var(--line)}
 .b-list div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,3fr);gap:16px;align-items:baseline;padding-block:10px;border-bottom:1px solid var(--line)}
-.b-list span:first-child{color:var(--muted)}
+.b-list span{color:var(--body)}
+.b-list span:first-child{color:var(--ink)}
 .b-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px}
 .b-stats b{display:block;font:400 32px/1 var(--serif);font-variant-numeric:tabular-nums}
 .b-stats span{font-size:13px;color:var(--muted)}
